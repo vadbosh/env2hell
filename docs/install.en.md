@@ -10,7 +10,7 @@ Nothing outside your home directory. Concretely:
 | `~/.local/bin/safe-env` | the masking command, copied |
 | `~/.claude/settings.json` | one `PreToolUse` entry added |
 | `~/.codex/hooks.json` | one `PreToolUse` entry added |
-| `~/.config/opencode/opencode.json` | plugin registered, permission rules written, rule file added to `instructions` |
+| `~/.config/opencode/opencode.json` | permission rules written, rule file added to `instructions`, a `plugin` entry left by an older install removed — Opencode loads `plugins/` on its own |
 | `~/.config/opencode/plugins/secrets-guard.ts` | plugin, copied |
 | `~/.codex/AGENTS.md` | one `@` line naming the rule file — Codex reads a memory only when this file names it |
 | `~/.claude/rules/`, `~/.config/opencode/instructions/`, `~/.codex/memories/` | the rule file |
@@ -171,7 +171,8 @@ the hook is actually registered:
 
 ```bash
 jq '.hooks.PreToolUse' ~/.claude/settings.json
-jq '.plugin, .permission.bash.env' ~/.config/opencode/opencode.json
+jq '.permission.bash.env' ~/.config/opencode/opencode.json
+ls ~/.config/opencode/plugins/secrets-guard.ts
 ```
 
 **Everything is blocked, including ordinary commands.** Run the test suite. If

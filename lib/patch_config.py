@@ -757,7 +757,7 @@ def patch_opencode(data: dict, remove: bool, with_rule: bool = False) -> list[st
         instructions.append(INSTRUCTION_ENTRY)
         changed.append("rule registered")
 
-    plugins = data.setdefault("plugin", [])
+    plugins = data.get("plugin", [])
     perm = data.setdefault("permission", {}).setdefault("bash", {})
     wanted = dict(DUMP_RULES)
     wanted.update(file_rules())
@@ -775,9 +775,14 @@ def patch_opencode(data: dict, remove: bool, with_rule: bool = False) -> list[st
             changed.append(f"{gone} permission rules removed")
         return changed
 
-    if PLUGIN_ENTRY not in plugins:
-        plugins.append(PLUGIN_ENTRY)
-        changed.append("plugin registered")
+    # Not registered: Opencode loads every top-level file of plugins/ on its
+    # own, and 2.x refuses a file path here — `configured plugin path must be a
+    # directory` on every start, while the scan loads the plugin anyway
+    # (opencode.log on 2.2.0, 2026-10-27). An entry an older install wrote is
+    # taken out.
+    if PLUGIN_ENTRY in plugins:
+        plugins.remove(PLUGIN_ENTRY)
+        changed.append("stale plugin entry removed")
 
     # An explicit allow for a dump command is the hole this tool exists to
     # close, so it is overwritten rather than preserved.

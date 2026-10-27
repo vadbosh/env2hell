@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.26 — 2026-10-27
+
+### Fixed
+
+- **The installer no longer lists the Opencode plugin in `plugin`.** Opencode
+  2.x refuses a file path there and logs `configured plugin path must be a
+  directory` on every start. It loads every top-level file of `plugins/` on
+  its own, so `secrets-guard.ts` ran either way. The installer now removes the
+  `./plugins/secrets-guard.ts` entry an older install wrote and leaves other
+  entries alone. Checked on 2.2.0: after the entry was removed, the log shows
+  `loading plugin id=…/plugins/secrets-guard.ts` and no warning. Both ports.
+
 ## 0.13.25 — 2026-10-16
 
 ### Fixed

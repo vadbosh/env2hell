@@ -10,7 +10,7 @@
 | `~/.local/bin/safe-env` | копируется команда со скрытием значений |
 | `~/.claude/settings.json` | добавляется одна запись `PreToolUse` |
 | `~/.codex/hooks.json` | добавляется одна запись `PreToolUse` |
-| `~/.config/opencode/opencode.json` | регистрируется плагин, записываются правила разрешений, файл правила вносится в список `instructions` |
+| `~/.config/opencode/opencode.json` | записываются правила разрешений, файл правила вносится в список `instructions`, запись `plugin` от прежней установки удаляется — каталог `plugins/` Opencode загружает сам |
 | `~/.config/opencode/plugins/secrets-guard.ts` | копируется плагин |
 | `~/.codex/AGENTS.md` | одна строка `@` с путём к файлу правила — Codex читает memory только по такой ссылке |
 | `~/.claude/rules/`, `~/.config/opencode/instructions/`, `~/.codex/memories/` | файл правила |
@@ -178,7 +178,8 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
 ```bash
 jq '.hooks.PreToolUse' ~/.claude/settings.json
-jq '.plugin, .permission.bash.env' ~/.config/opencode/opencode.json
+jq '.permission.bash.env' ~/.config/opencode/opencode.json
+ls ~/.config/opencode/plugins/secrets-guard.ts
 ```
 
 **Блокируется всё, включая обычные команды.** Запустите набор тестов. Если он

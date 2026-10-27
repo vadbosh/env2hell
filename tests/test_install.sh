@@ -567,10 +567,26 @@ d = json.load(open(sys.argv[1]))
 print(len(d.get("permission", {}).get("bash", {})), len(d.get("plugin", [])), len(d.get("instructions", [])))
 PY
 )"
-if [ "$first_rc" -eq 0 ] && [ "$rules" = "$want_rules plugin" ] && [ "$second" = "$want_rules 1 1" ]; then
+if [ "$first_rc" -eq 0 ] && [ "$rules" = "$want_rules no-plugin" ] && [ "$second" = "$want_rules 0 1" ]; then
     ok "opencode: three runs write the rules once ($rules)"
 else
     no "opencode: three runs write the rules once" "first=$rules after three=$second rc=$first_rc"
+fi
+
+# An older install registered the plugin in plugin[]; Opencode 2.x refuses a
+# file path there on every start. The entry goes, someone else's stays.
+oc_fresh opencode.json '{"plugin": ["other@1.0", "./plugins/secrets-guard.ts"]}
+'
+oc_run
+left="$(python3 - "$oc_dir/opencode.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1])).get("plugin"))
+PY
+)"
+if [ "$left" = "['other@1.0']" ]; then
+    ok "opencode: a plugin[] entry from an older install is removed, others kept"
+else
+    no "opencode: a plugin[] entry from an older install is removed, others kept" "got [$left]"
 fi
 
 # A .jsonc with comments: readable, but not rewritable — the dump would drop
@@ -822,7 +838,7 @@ installed="$(sh_state)"
 # Five hook commands on Claude Code: the guard before the command and on
 # submitted prompts (files attached with @), the redactor on results it can
 # rewrite, the notice on the ones it cannot, and the failure warning.
-if [ "$installed" = "hooks=5 rules=$want_rules plugins=1 bins=3 model=kept-by-the-user" ]; then
+if [ "$installed" = "hooks=5 rules=$want_rules plugins=0 bins=3 model=kept-by-the-user" ]; then
     ok "install.sh: the whole thing lands ($installed)"
 else
     no "install.sh: the whole thing lands" "got [$installed]"
@@ -986,10 +1002,10 @@ d = json.load(open(sys.argv[1]))
 print(len(d.get("permission", {}).get("bash", {})), len(d.get("plugin", [])))
 PY
 )"
-    if [ "$oc_written" = "$want_rules 1" ]; then
-        ok "install.ps1: opencode gets the same $want_rules rules and the plugin"
+    if [ "$oc_written" = "$want_rules 0" ]; then
+        ok "install.ps1: opencode gets the same $want_rules rules, no plugin[] entry"
     else
-        no "install.ps1: opencode gets the same rules and the plugin" "want [$want_rules 1] got [$oc_written]"
+        no "install.ps1: opencode gets the same rules, no plugin[] entry" "want [$want_rules 0] got [$oc_written]"
     fi
 else
     printf '  skip  install.ps1 end to end — pwsh not installed\n'

@@ -545,9 +545,11 @@ function Update-OpencodeConfig ($Path, $WithRule) {
         }
     }
 
-    if (-not (Test-Property $data 'plugin')) { Set-Property $data 'plugin' @() }
-    if (@($data.plugin) -notcontains './plugins/secrets-guard.ts') {
-        $data.plugin = @(@($data.plugin) + './plugins/secrets-guard.ts')
+    # Not registered: Opencode loads every top-level file of plugins/ on its
+    # own, and 2.x refuses a file path in plugin[] ("configured plugin path
+    # must be a directory"). An entry an older install wrote is taken out.
+    if ((Test-Property $data 'plugin') -and (@($data.plugin) -contains './plugins/secrets-guard.ts')) {
+        $data.plugin = @(@($data.plugin) | Where-Object { $_ -ne './plugins/secrets-guard.ts' })
         $changed++
     }
 
