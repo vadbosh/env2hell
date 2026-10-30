@@ -391,6 +391,13 @@ check_shape keep 'evt_144187c4d001e2MVvUyJwgOcPB'                 'an Opencode e
 check_shape mask 'ses_Xy7Qk9ZrM2PwAbCdEfGhIjKlMn'                 'an id-prefixed value without the hex time part'
 check_shape mask 'abc_ebbc51835ffe60nLNqsTnEjwLA'                 'the same shape behind an unknown prefix'
 
+# A keyboard shortcut left alone on a line when prose wraps. Before 0.13.27
+# the bare-line rule masked it.
+check_shape keep '  Alt+Shift+F9.'                                'a shortcut ending a wrapped sentence'
+check_shape keep 'Ctrl+Shift+PgUp'                                'a shortcut with a key name'
+check_shape keep 'cmd+option+k,'                                  'a lower-case shortcut before a comma'
+check_shape mask 'Alt+Xy7Qk9ZrM2Pw'                               'a modifier prefix before a generated value'
+
 got="$(hook_out "\"Authorization\": \"Bearer $BEARER\"")"
 if grep -qF -- '"Authorization": "Bearer <REDACTED:' <<< "$got"; then
     ok "keeps the scheme word readable inside JSON quotes"

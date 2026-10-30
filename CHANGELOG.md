@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.27 — 2026-10-30
+
+### Fixed
+
+- **A keyboard shortcut is not masked (F474).** A sentence in a note wrapped
+  so that `Alt+Shift+F9.` stood alone on its line. It has upper case, lower
+  case and a digit, so the bare-line rule masked it. A shortcut now stays:
+  modifiers `Ctrl`, `Alt`, `Shift`, `Win`, `Cmd`, `Meta`, `Super` or `Option`
+  joined by `+`, then a letter, a digit, `F1`–`F99` or a key name, with an
+  optional `.`, `,`, `;` or `:` after it. A generated value after a modifier
+  is still masked. Both ports.
+
 ## 0.13.26 — 2026-10-27
 
 ### Fixed
