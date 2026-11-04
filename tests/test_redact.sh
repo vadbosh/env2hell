@@ -398,6 +398,13 @@ check_shape keep 'Ctrl+Shift+PgUp'                                'a shortcut wi
 check_shape keep 'cmd+option+k,'                                  'a lower-case shortcut before a comma'
 check_shape mask 'Alt+Xy7Qk9ZrM2Pw'                               'a modifier prefix before a generated value'
 
+# A call whose one argument is a call, alone on its line, as Kotlin tests write
+# it. Before 0.13.28 the bare-line rule masked it.
+check_shape keep '        runAt(mon(10))'                         'a nested call with no semicolon'
+check_shape keep 'clock.runAt(Mon.at(9));'                        'a qualified nested call'
+check_shape mask 'Xy7Qk9Zr(M2Pw)'                                 'a single call around a generated value'
+check_shape mask 'Ab(Xy7Qk9ZrM2Pw)Q'                              'parentheses inside a generated value'
+
 got="$(hook_out "\"Authorization\": \"Bearer $BEARER\"")"
 if grep -qF -- '"Authorization": "Bearer <REDACTED:' <<< "$got"; then
     ok "keeps the scheme word readable inside JSON quotes"

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.28 — 2026-11-04
+
+### Fixed
+
+- **A nested call alone on its line is not masked (F526).** Kotlin tests write
+  `runAt(mon(10))` with no `;`, and the line has upper case, lower case and
+  digits. The bare-line rule masked 37 such lines in one test file, and
+  `secrets-guard` refused to print the file. A call whose one argument is a
+  call now stays, qualified or not, with or without `;`. A generated value in
+  a single pair of parentheses is still masked. Both ports.
+
 ## 0.13.27 — 2026-10-30
 
 ### Fixed

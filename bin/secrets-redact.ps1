@@ -397,6 +397,8 @@ function Edit-Bare([string]$Text) {
             # A statement of code alone on its line (F241), as in bin/secrets-redact.
             ($v -match '^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)+\([^()]*\);?$') -or
             ($v -match '^[A-Za-z_$][A-Za-z0-9_$]*\([^()]*\);$') -or
+            # A call whose one argument is a call (F526).
+            ($v -match '^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\([A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\([^()]*\)\);?$') -or
             (Test-Name $v) -or (Test-Mask $v)
         if ($keep) { return $m.Value }
         $script:Hits++
