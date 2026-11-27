@@ -536,7 +536,13 @@ echo "size — the guard has to finish inside its own hook timeout"
 #
 # The denied read sits at the END on purpose: everything before it has to be
 # walked before the guard can reach it.
-CHECK_TIMEOUT=10
+#
+# The budget is the hook timeout the installer writes, read from where it is
+# set. A fixed 10 here was stricter than that 30 and failed on load alone: the
+# PowerShell port takes 4-5 s on 2000 lines by itself, and run_all.sh runs four
+# suites at once on a 4-CPU machine (F679, three timeouts in one session).
+CHECK_TIMEOUT="$(sed -n 's/^GUARD_TIMEOUT = \([0-9][0-9]*\).*/\1/p' "$SRC/lib/patch_config.py")"
+CHECK_TIMEOUT="${CHECK_TIMEOUT:-30}"
 big_sep="$(printf ':;%.0s' $(seq 1 2000))cat .env"
 check 2 "$big_sep" '2000 sub-commands, then a read'
 # D1: past the count it can finish, the guard denies rather than being killed
