@@ -52,7 +52,7 @@
   "hooks": [{
     "type": "command",
     "command": "/home/you/.local/bin/secrets-guard",
-    "timeout": 5,
+    "timeout": 30,
     "statusMessage": "secrets-guard..."
   }]
 }
