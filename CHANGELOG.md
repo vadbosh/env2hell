@@ -9,9 +9,29 @@
   `ALTER USER … PASSWORD '…'`: the word, a space and a single-quoted string.
   The redactor read that as a bare word and skipped it. So `secrets-guard`
   let a prompt with `@<file>` through, and the client put the password into
-  the transcript. A Read of the same file was not masked either. `password`
-  before a single-quoted value now counts as a label, as `IDENTIFIED BY`
-  already did. A test report that quotes a case name with `"` stays readable.
+  the transcript. A Read of the same file was not masked either.
+
+  The fix covers the ways a label meets its value, not one spelling:
+  - **after a space**, the value of any label counts when it is in single
+    quotes, or when it looks generated: lower case, upper case and a digit,
+    no space. `PASSWORD '…'`, `SECRET '…'`, `PASSWORD "Xy7…"` and
+    `requirepass Xy7…` are masked. `pass "a case name"`, `pass NAME=off`,
+    `two-pass 'compiler run'`, one lower-case word in quotes and an awk
+    program in quotes stay readable.
+  - **labels** `passw`, `pwd` and `пароль` are added; `pw` is not, because
+    two letters sit inside too many words.
+  - **separators** `=>` and `:=` are added, and a label may close a single
+    quote before its separator, as in `'password' => '…'`.
+  - **SQL** `IDENTIFIED WITH <plugin> BY` is added.
+  - **names** are kept wherever a value is judged: a placeholder
+    `{db_password}`, a flag `--dry-run`, a private function `_read_token`, a
+    setting `key=True`.
+
+  Checked on 44 variants in both ports, and against the installed version
+  over 1.1 million lines of code and notes on this machine. Before the names
+  were added, 9 new masks appeared there; after, none. Still not covered:
+  `pw`, Redis `AUTH <value>`, `SET PASSWORD FOR … = '…'`, `E'…'`, `$$…$$`,
+  backquotes, `''` inside a value, and a value shorter than 8 characters.
   Both ports.
 
 ## 0.13.28 — 2026-11-04

@@ -414,6 +414,26 @@ check_shape mask "create role app with password 'hunter2hunter2'" 'the same in l
 check_shape keep 'expect password "a case name here"'             'a test report quoting a case name'
 check_shape keep 'reset the password field below'                 'prose after the word password'
 
+# The same, spelt the other ways a label meets its value (0.13.29).
+check_shape mask "t_user WITH LO PASSW 'Xy7Qk9ZrM2'"              'PASSW abbreviated'
+check_shape mask "t_user WITH LOGIN PASS 'Xy7Qk9ZrM2'"            'PASS abbreviated'
+check_shape mask "t_user PWD 'Xy7Qk9ZrM2'"                        'PWD abbreviated'
+check_shape mask "t_user SECRET 'Xy7Qk9ZrM2'"                     'any label, a space, single quotes'
+check_shape mask "пароль: Xy7Qk9ZrM2abc"                          'the Russian label'
+check_shape mask "db.createUser({user:'u', pwd:'Xy7Qk9ZrM2', roles:[]})" 'pwd in MongoDB createUser'
+check_shape mask "'password' => 'Xy7Qk9ZrM2',"                     'a PHP array key and =>'
+check_shape mask "password := 'Xy7Qk9ZrM2'"                       'the := separator'
+check_shape mask "ALTER USER u IDENTIFIED WITH mysql_native_password BY 'Xy7Qk9ZrM2'" 'IDENTIFIED WITH plugin BY'
+check_shape mask 't_user PASSWORD "Xy7Qk9ZrM2"'                   'a generated value in double quotes'
+check_shape mask 't_user PASSWORD Xy7Qk9ZrM2'                     'a generated value with no quotes'
+check_shape mask 'requirepass Xy7Qk9ZrM2'                         'Redis requirepass'
+check_shape keep "two-pass 'compiler run'"                        'a dash inside a word is prose (F188)'
+check_shape keep "ALTER ROLE u PASSWORD NULL"                     'PASSWORD NULL'
+check_shape keep "t_user PASSWORD '\$DB_PASSWORD'"                'a variable in quotes'
+check_shape keep "f\"CREATE ROLE x (LOGIN, PASSWORD '{db_password}')\"" 'a template placeholder'
+check_shape keep "token := _read_token_value(text)"               'a private function after :='
+check_shape keep "awk -v token=\"\$T\" 'BEGIN{print token}'"      'an awk program after a label'
+
 got="$(hook_out "\"Authorization\": \"Bearer $BEARER\"")"
 if grep -qF -- '"Authorization": "Bearer <REDACTED:' <<< "$got"; then
     ok "keeps the scheme word readable inside JSON quotes"

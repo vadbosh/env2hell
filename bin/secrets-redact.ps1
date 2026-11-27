@@ -81,16 +81,18 @@ $patternsRe = [regex]::new(($patterns -join '|'), 'None')
 # the guard the lookbehind ran at every position, scanning back to the start of
 # the line. $CredBlock backtracks its leading run through every position, so a
 # 200 KB line took minutes (F219).
-# PostgreSQL spells it CREATE ROLE … PASSWORD '…': `password`, a space and a
-# single-quoted string takes the SQL separator too, as in bin/secrets-redact.
-$Label = '(?<dash>(?=-)(?<=(?:^|[\s"''])(?:-[^\s"'']*)?)--?)?((?<sql>password(?=[ \t]+''))|pass|passwd|password|pass-phrase|passphrase|token|secret|' +
+# passw and pwd are abbreviations, the Russian word labels a note on this
+# machine; pw is left out (two letters sit inside too many words). Same list as
+# bin/secrets-redact.
+$Label = '(?<dash>(?=-)(?<=(?:^|[\s"''])(?:-[^\s"'']*)?)--?)?(pass|passwd|password|passw|pwd|pass-phrase|passphrase|token|secret|пароль|' +
          'api[-_]?key|apikey|auth[-_]?token|access[-_]?key|subs?cription[-_]?key|' +
          'client[-_]?secret|client[-_]?key[-_]?data|private[-_]?key|credential|authorization|' +
          # SQL says it in two words: CREATE USER … IDENTIFIED BY '…', the same
          # spelling in Oracle, MySQL and MariaDB. `bin/safe-env` has carried
          # this rule since the first commit and the redactor did not — the
          # shape of drift two implementations of one policy produce in silence.
-         '(?<sql>identified[ \t]+by)|' +
+         # MySQL may name the auth plugin in between: IDENTIFIED WITH <plugin> BY.
+         '(?<sql>identified[ \t]+(?:with[ \t]+[A-Za-z0-9_]+[ \t]+)?by)|' +
          # Cloud keys with no distinctive prefix. AWS is covered by tier 1
          # (AKIA…), Huawei and OpenStack are not: their access key is 20
          # characters of uppercase and digits, the secret 40 of base62 — shapes
@@ -141,7 +143,14 @@ $Scheme = '(?:(?:bearer|basic|token)[^\S\n]+)?'
 # (`--pass X`, `-token X`) or in SQL (`IDENTIFIED BY`); a bare label needs `=`
 # or `:`. The conditionals refuse the match, so the scan goes on along the line
 # exactly as bin/secrets-redact skips the label and keeps looking.
-$Separator = '"?(?:[^\S\n]*[=:][^\S\n]*|(?(dash)[^\S\n]+|(?(sql)[^\S\n]+|(?!))))'
+# A bare space is admitted for every label now; whether the value after it
+# counts is decided in the evaluator below (single quotes, or a generated
+# shape), exactly as bin/secrets-redact decides it. `=>` and `:=` are
+# separators too, and a label may close a single quote before one.
+# A space is not a separator when the next word holds `=` or `:`: that word
+# is a labelled value of its own (`pass   password=…`), and one Replace pass
+# would swallow it with the label. bin/secrets-redact skips the label instead.
+$Separator = '["'']?(?:[^\S\n]*(?:=>|:=|[=:])[^\S\n]*|[^\S\n]+(?![^\s"'']*[=:]))'
 #
 # Deliberately not RegexOptions.Compiled. Measured 2026-09-16, ten runs each:
 # compiling costs 0.107 s per invocation and saves 0.32 s on a 1.1 MB payload,
@@ -181,6 +190,12 @@ $NameShapes = @(
     # A Claude Code project directory in lower case. Same rule and reason as
     # is_name() in the POSIX file.
     '^-[a-z][a-z0-9_]*(-+[a-z0-9_]+)+$'      # -home-repos-env2hell
+    # A placeholder, a flag, a private function, a key=True setting. Same
+    # rules and reason as is_name() in the POSIX file.
+    '^\{[A-Za-z_][A-Za-z0-9_.]*\}$'                         # {db_password}
+    '^--?([a-z][a-z0-9-]*|\{[A-Za-z_][A-Za-z0-9_]*\})$'      # --dry-run
+    '^_+[a-z][a-z0-9]*(_[a-z0-9]+)*$'                       # _read_token
+    '(?i)^[a-z][a-z0-9_]*=(true|false|none|null|yes|no|on|off|[0-9]+)$'  # key=True
     # A keyboard shortcut. Same rule and reason as is_name() in the POSIX file.
     '(?i)^((ctrl|alt|shift|win|cmd|meta|super|option)\+)+([a-z]+|f[0-9]{1,2}|[0-9])[.,;:]?$'  # Alt+Shift+F9
     # An Opencode id. Same rule and reason as is_name() in the POSIX file.
@@ -266,6 +281,22 @@ function Edit-Line([string]$Line) {
             if ($q -and $v -match '^(?i:bearer|basic|token)[^\S\n]+') {
                 $sch = $Matches[0]
                 $v = $v.Substring($sch.Length)
+            }
+            # A space alone between label and value: the value counts in single
+            # quotes, as SQL quotes a string, or when it looks generated --
+            # lower case, upper case and a digit, no space, not a name. A test
+            # report (`pass "a case name"`, `pass NAME=off`) stays readable. A
+            # flag (`--pass X`) and IDENTIFIED BY take any value, as before; a
+            # dash inside a word (`two-pass`) is prose (F188). Same rule as in
+            # bin/secrets-redact.
+            $headv = $m.Groups['head'].Value
+            if ($headv -notmatch '[=:]' -and -not $m.Groups['dash'].Success -and -not $m.Groups['sql'].Success) {
+                $inword = $m.Index -gt 0 -and $out[$m.Index - 1] -eq '-'
+                $gen = ($v -notmatch '\s') -and ($v -cmatch '[a-z]') -and ($v -cmatch '[A-Z]') -and ($v -match '[0-9]') -and -not (Test-Name $v)
+                # Braces in the single quotes are a program (an awk or jq script).
+                # One lower-case word is prose: pass 'passthrough', 'verbose'.
+                $sq = $q -eq "'" -and $v -notmatch '[{}]' -and $v -cnotmatch '^[a-z]+$'
+                if ($inword -or -not ($sq -or $gen)) { return $m.Value }
             }
             # A quoted value only has to clear Test-Name; an unquoted one is
             # also judged on length and composition.
