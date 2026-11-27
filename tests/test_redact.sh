@@ -405,6 +405,15 @@ check_shape keep 'clock.runAt(Mon.at(9));'                        'a qualified n
 check_shape mask 'Xy7Qk9Zr(M2Pw)'                                 'a single call around a generated value'
 check_shape mask 'Ab(Xy7Qk9ZrM2Pw)Q'                              'parentheses inside a generated value'
 
+# PostgreSQL puts the password after the word PASSWORD and a space. Before
+# 0.13.29 that was read as a bare word and skipped, so secrets-guard let a file
+# of it through as an @ attachment.
+check_shape mask "app_user WITH LOGIN PASSWORD 'Xy7Qk9ZrM2PwAbC'" 'a PostgreSQL role password'
+check_shape mask "ALTER USER app PASSWORD 'Xy7Qk9ZrM2PwAbC';"     'an ALTER USER password'
+check_shape mask "create role app with password 'hunter2hunter2'" 'the same in lower case'
+check_shape keep 'expect password "a case name here"'             'a test report quoting a case name'
+check_shape keep 'reset the password field below'                 'prose after the word password'
+
 got="$(hook_out "\"Authorization\": \"Bearer $BEARER\"")"
 if grep -qF -- '"Authorization": "Bearer <REDACTED:' <<< "$got"; then
     ok "keeps the scheme word readable inside JSON quotes"

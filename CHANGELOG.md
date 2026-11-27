@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.29 — 2026-11-27
+
+### Fixed
+
+- **A PostgreSQL password is masked, and a file of it cannot be attached with
+  `@` (F678).** PostgreSQL writes `CREATE ROLE … WITH LOGIN PASSWORD '…'` and
+  `ALTER USER … PASSWORD '…'`: the word, a space and a single-quoted string.
+  The redactor read that as a bare word and skipped it. So `secrets-guard`
+  let a prompt with `@<file>` through, and the client put the password into
+  the transcript. A Read of the same file was not masked either. `password`
+  before a single-quoted value now counts as a label, as `IDENTIFIED BY`
+  already did. A test report that quotes a case name with `"` stays readable.
+  Both ports.
+
 ## 0.13.28 — 2026-11-04
 
 ### Fixed

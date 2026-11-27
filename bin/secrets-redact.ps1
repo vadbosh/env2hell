@@ -81,7 +81,9 @@ $patternsRe = [regex]::new(($patterns -join '|'), 'None')
 # the guard the lookbehind ran at every position, scanning back to the start of
 # the line. $CredBlock backtracks its leading run through every position, so a
 # 200 KB line took minutes (F219).
-$Label = '(?<dash>(?=-)(?<=(?:^|[\s"''])(?:-[^\s"'']*)?)--?)?(pass|passwd|password|pass-phrase|passphrase|token|secret|' +
+# PostgreSQL spells it CREATE ROLE … PASSWORD '…': `password`, a space and a
+# single-quoted string takes the SQL separator too, as in bin/secrets-redact.
+$Label = '(?<dash>(?=-)(?<=(?:^|[\s"''])(?:-[^\s"'']*)?)--?)?((?<sql>password(?=[ \t]+''))|pass|passwd|password|pass-phrase|passphrase|token|secret|' +
          'api[-_]?key|apikey|auth[-_]?token|access[-_]?key|subs?cription[-_]?key|' +
          'client[-_]?secret|client[-_]?key[-_]?data|private[-_]?key|credential|authorization|' +
          # SQL says it in two words: CREATE USER … IDENTIFIED BY '…', the same
