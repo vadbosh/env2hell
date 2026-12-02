@@ -197,6 +197,21 @@ check 2 'head config/production.env'
 check 2 'grep KEY secrets.env'
 
 echo
+echo "denied — a store sourced with its errors on screen (0.13.30)"
+# A line that is not shell runs as a command, and bash prints the line in its
+# error: `file: line 8: <key>: command not found`. Two R2 keys leaked that way.
+check 2 'set -a; . ./.env.claudflare; set +a'
+check 2 'source .env && npm start'
+check 2 '. /srv/app/.env.production'
+
+echo
+echo "allowed — a store sourced with its errors discarded, a shell startup file"
+check 0 'set -a; . ./.env.claudflare 2>/dev/null; set +a'
+check 0 'source ~/.bashrc'
+check 0 '. ./venv/bin/activate'
+check 0 '. .env.example'
+
+echo
 echo "allowed — one variable, or an ordinary command"
 check 0 'echo hi'
 check 0 'printenv PATH'

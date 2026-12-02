@@ -434,6 +434,19 @@ check_shape keep "f\"CREATE ROLE x (LOGIN, PASSWORD '{db_password}')\"" 'a templ
 check_shape keep "token := _read_token_value(text)"               'a private function after :='
 check_shape keep "awk -v token=\"\$T\" 'BEGIN{print token}'"      'an awk program after a label'
 
+# A credentials note keeps the label on one line and the value on the next, and
+# a sourced note makes the shell echo each value in its error. Both put two R2
+# keys, plain hex, into a transcript before 0.13.30.
+check_shape mask "$(printf 'Access Key ID\n%s\n' "$HEX")"                    'a hex key on the line after its label'
+check_shape mask "$(printf 'Secret Access Key\n\n%s%s\n' "$HEX" "$HEX")"     'the same with a blank line between'
+check_shape mask "/x/.env.cf: line 8: $HEX: command not found"                'a key echoed by bash'
+check_shape mask "/x/.env.cf:8: command not found: $HEX"                      'a key echoed by zsh'
+check_shape mask "/x/.env.cf: 8: $HEX: not found"                             'a key echoed by dash'
+check_shape keep 'bash: kubectl-neat: command not found'                       'a missing command'
+check_shape keep '/x/.env.cf: line 3: API: command not found'                  'a short word of the note'
+check_shape keep "$(printf 'Account ID\n%s\n' "$HEX")"                       'an account ID after its label'
+check_shape keep "$(printf 'Press any key\nto_continue_the_setup\n')"         'a name after a line ending in key'
+
 got="$(hook_out "\"Authorization\": \"Bearer $BEARER\"")"
 if grep -qF -- '"Authorization": "Bearer <REDACTED:' <<< "$got"; then
     ok "keeps the scheme word readable inside JSON quotes"

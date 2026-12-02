@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.13.30 — 2026-12-02
+
+### Fixed
+
+- **Sourcing a file of secrets no longer prints its values.** A credentials
+  note kept as `.env.claudflare` had the label on one line and the value on
+  the next. `set -a; . .env.claudflare; set +a` ran each such line as a
+  command, and bash printed the line in its error:
+  `.env.claudflare: line 8: <key>: command not found`. Two R2 keys went into
+  a transcript that way. `secrets-guard` already denied `cat`, `sed` and `cut`
+  on the file, but allowed the source.
+  - `secrets-guard` now denies `.` or `source` of a credential store unless
+    `2>/dev/null` stands on the same command. A shell startup file
+    (`.bashrc`, `.zshrc`, `.profile` and the like) is exempt: it is shell by
+    definition. Reading one is still denied.
+  - `secrets-redact` masks a long token in the shell's own error:
+    `line N: X: command not found` (bash), `N: X: not found` (dash),
+    `:N: command not found: X` (zsh). Plain hex counts here: in this message
+    it is a line of a file, not a hash.
+  - `secrets-redact` masks a value alone on the line after its label, with
+    blank lines allowed between: `Access Key ID`, `Secret Access Key`,
+    `API Token:`. On the note that leaked it now masks 3 values, where it
+    masked 1. An account ID and an endpoint URL stay readable.
+
+  Checked against the installed version over 1.37 million lines of code,
+  notes and logs on this machine: no new masks. Both ports.
+
 ## 0.13.29 — 2026-11-27
 
 ### Fixed

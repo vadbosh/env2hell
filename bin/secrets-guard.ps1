@@ -304,6 +304,19 @@ function Test-StoreRead([string]$rawSub) {
     return ($reads -and $pathForStore -match $script:secrets)
 }
 
+# Loading a store with `.` or `source` prints nothing while every line is
+# shell; a line that is not runs as a command and the shell echoes it, value
+# included (`file: line 8: <key>: command not found`). Same rule as
+# sourced_store in bin/secrets-guard, which says where it was measured.
+function Test-SourcedStore([string]$rawSub) {
+    $subScan = $rawSub -replace "'[^']*'", 'Q' -replace '"[^"]*"', 'Q'
+    if ($subScan -notmatch '^\s*(\.|source)\s') { return $false }
+    if ($rawSub -match '2>\s*/dev/null') { return $false }
+    if ($rawSub -match '(^|[/\s])\.(bashrc|zshrc|kshrc|profile|bash_profile|zprofile|zshenv)(\s|$)') { return $false }
+    $pathScan = $rawSub -replace $script:envTemplates, '.TPLFILE'
+    return ($pathScan -match $script:secrets)
+}
+
 function Remove-FirstQuotedArgument([string]$text) {
     # Counted from the start of the command's own pipeline stage, and only for
     # commands whose first operand is a pattern or a program — the same rule as
@@ -550,6 +563,9 @@ foreach ($rawSub in $rawSubs) {
     }
     if (Test-StoreRead $rawSub) {
         Deny '[secrets-guard] Blocked: that file can contain secrets. Read the one non-secret line you need, or use safe-env.'
+    }
+    if (Test-SourcedStore $rawSub) {
+        Deny '[secrets-guard] Blocked: a line of that file that is not shell runs as a command, and the shell prints the line, value included, in its error. Source it with its errors discarded on the same command: `. FILE 2>/dev/null`. Then check names with `safe-env | grep NAME`.'
     }
 }
 

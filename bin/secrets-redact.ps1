@@ -492,6 +492,39 @@ function Edit-BareKey([string]$Text) {
     }) -join "`n"
 }
 
+# A value the shell echoes in its own error, and a value alone on the line
+# after its label. Same rules as scrub_shellerr() and scrub_afterlabel() in
+# bin/secrets-redact, which say where both were measured (2026-12-02: two R2
+# keys, plain hex, from a sourced credentials note).
+function Test-ShellWord([string]$x) {
+    if ((Test-Name $x) -or (Test-Mask $x) -or $x.Contains('://')) { return $false }
+    if ($x -notmatch '^[A-Za-z0-9+/=_.~-]+$') { return $false }
+    return ($x.Length -ge 16) -or ($x.Length -ge 8 -and -not (Test-KeepBare $x))
+}
+$ShellErr = [regex]::new('(?m)(?<pre>(?::[^\S\n]line[^\S\n]\d+:[^\S\n]|:[^\S\n]\d+:[^\S\n]))(?<x>[^\s:]+)(?<post>:[^\S\n](?:command not found|not found|No such file or directory)[^\S\n]*)$|(?<pre>:\d+:[^\S\n]command not found:[^\S\n])(?<x>\S+)(?<post>[^\S\n]*)$')
+function Edit-ShellErr([string]$Text) {
+    return $ShellErr.Replace($Text, {
+        param($m)
+        $x = $m.Groups['x'].Value
+        if (-not (Test-ShellWord $x)) { return $m.Value }
+        $script:Hits++
+        $m.Groups['pre'].Value + (Get-Mask $x) + $m.Groups['post'].Value
+    })
+}
+$AfterLabel = [regex]::new('(?mi)^(?<lab>[^\n]*?(?:key(?:[ \t]+id)?|secret|token|password|passwd|pwd|passphrase|credentials?|пароль)[ \t]*:?[ \t]*)(?<nl>\r?\n(?:[ \t]*\r?\n)*)(?<ind>[ \t]*)(?<val>[A-Za-z0-9+/=_.~-]+)(?<tail>[ \t\r]*)$')
+function Edit-AfterLabel([string]$Text) {
+    return $AfterLabel.Replace($Text, {
+        param($m)
+        $lab = $m.Groups['lab'].Value
+        $words = @($lab.Trim() -split '\s+').Count
+        if ($lab.Length -gt 60 -or $lab.Contains('=') -or $lab -match '[A-Za-z0-9+/_.~-]{16,}' -or $words -gt 8) { return $m.Value }
+        $v = $m.Groups['val'].Value
+        if (-not (Test-ShellWord $v)) { return $m.Value }
+        $script:Hits++
+        $lab + $m.Groups['nl'].Value + $m.Groups['ind'].Value + (Get-Mask $v) + $m.Groups['tail'].Value
+    })
+}
+
 function Edit-Text([string]$Text) {
     if ($Text -eq '') { return $Text }
     $out = $KeyBody.Replace($Text, {
@@ -501,6 +534,8 @@ function Edit-Text([string]$Text) {
         }) -join "`n"
     })
     $out = Edit-Line $out
+    $out = Edit-ShellErr $out
+    $out = Edit-AfterLabel $out
     $out = Edit-Bare $out
     $out = Edit-Near $out
     $out = Edit-BareKey $out
